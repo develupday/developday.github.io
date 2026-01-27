@@ -3,6 +3,8 @@ import { MDXRemote } from "next-mdx-remote/rsc";
 import rehypePrettyCode from "rehype-pretty-code";
 import { getAllPosts, getPostBySlug } from "../../../lib/posts";
 
+export const dynamicParams = false;
+
 export function generateStaticParams() {
     return getAllPosts().map((p) => ({ slug: p.slug }));
 }
@@ -26,8 +28,16 @@ const mdxOptions = {
     },
 } as any;
 
-export default function PostPage({ params }: { params: { slug: string } }) {
-    const { meta, content } = getPostBySlug(params.slug);
+export default async function PostPage({
+                                           params,
+                                       }: {
+    // Next 버전에 따라 params가 Promise로 전달되는 케이스가 있어서 안전하게 처리
+    params: { slug: string } | Promise<{ slug: string }>;
+}) {
+    const resolvedParams = await Promise.resolve(params);
+    const slug = resolvedParams.slug;
+
+    const { meta, content } = getPostBySlug(slug);
 
     return (
         <main>
