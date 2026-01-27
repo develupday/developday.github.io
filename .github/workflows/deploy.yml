@@ -30,15 +30,17 @@ jobs:
       - name: Install
         run: npm ci
 
-      - name: Build (Next export)
+      # output: "export"이면 next build만으로 out 생성됨
+      - name: Build
         run: npm run build
 
-      # ✅ 핵심: GitHub Pages(Jekyll) 무효화
-      - name: Add .nojekyll to out
+      # ✅ out 루트에 .nojekyll 보장 (public/.nojekyll이 복사되지만, 혹시 몰라 한 번 더)
+      - name: Ensure .nojekyll exists in out
         run: |
-          if [ -d "out" ]; then
-            touch out/.nojekyll
-          fi
+          test -d out
+          touch out/.nojekyll
+          ls -la out | head -n 50
+          ls -la out/_next | head -n 50 || true
 
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3
