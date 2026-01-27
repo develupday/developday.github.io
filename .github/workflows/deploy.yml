@@ -33,25 +33,15 @@ jobs:
       - name: Build
         run: npm run build
 
-      # ✅ GitHub Pages(Jekyll)가 _next 같은 언더스코어 폴더를 건드리지 않도록
       - name: Disable Jekyll
         run: |
-          test -d out || (echo "❌ out directory not found. Check next.config.* output='export'." && exit 1)
+          test -d out || (echo "❌ out directory not found. Check next.config.ts output='export'." && exit 1)
           touch out/.nojekyll
-
-      # 디버깅용(원하면 유지)
-      - name: Show out files
-        run: |
-          echo "=== out root ==="
-          ls -la out | sed -n '1,120p'
-          echo "=== out/_next ==="
-          ls -la out/_next | sed -n '1,120p' || true
 
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3
         with:
           path: ./out
-          # ✅ dotfile(.nojekyll) 업로드 보장 (숨김 파일 기본 제외 이슈 회피)
           include-hidden-files: true
 
   deploy:
