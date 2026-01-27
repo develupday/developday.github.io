@@ -13,7 +13,9 @@ export type PostMeta = {
 };
 
 export function getAllPosts(): PostMeta[] {
-    const files = fs.readdirSync(POSTS_DIR).filter((f) => f.endsWith(".mdx"));
+    const files = fs.existsSync(POSTS_DIR)
+        ? fs.readdirSync(POSTS_DIR).filter((f) => f.endsWith(".mdx"))
+        : [];
 
     const posts = files.map((file) => {
         const raw = fs.readFileSync(path.join(POSTS_DIR, file), "utf8");
@@ -33,7 +35,8 @@ export function getAllPosts(): PostMeta[] {
 }
 
 export function getPostBySlug(slug: string): { meta: PostMeta; content: string } {
-    const raw = fs.readFileSync(path.join(POSTS_DIR, `${slug}.mdx`), "utf8");
+    const filePath = path.join(POSTS_DIR, `${slug}.mdx`);
+    const raw = fs.readFileSync(filePath, "utf8");
     const { data, content } = matter(raw);
 
     return {
