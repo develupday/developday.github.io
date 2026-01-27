@@ -9,11 +9,6 @@ export function generateStaticParams() {
     return getAllPosts().map((p) => ({ slug: p.slug }));
 }
 
-/**
- * GitHub Actions(=next build)에서 타입체크가 엄격하게 돌아가며
- * rehype-pretty-code의 타입과 next-mdx-remote options 타입이 충돌하는 케이스가 있음.
- * 런타임 동작에는 문제가 없으므로 options를 any로 캐스팅해 타입충돌만 회피한다.
- */
 const mdxOptions = {
     mdxOptions: {
         rehypePlugins: [
@@ -31,7 +26,6 @@ const mdxOptions = {
 export default async function PostPage({
                                            params,
                                        }: {
-    // Next 버전에 따라 params가 Promise로 전달되는 케이스가 있어서 안전하게 처리
     params: { slug: string } | Promise<{ slug: string }>;
 }) {
     const resolvedParams = await Promise.resolve(params);
@@ -41,19 +35,22 @@ export default async function PostPage({
 
     return (
         <main>
-            <Link href="/" className="text-sm text-zinc-300 hover:text-white">
+            <Link
+                href="/"
+                className="text-sm text-zinc-600 hover:text-zinc-950 dark:text-zinc-300 dark:hover:text-white"
+            >
                 ← Home
             </Link>
 
             <h1 className="mt-6 text-3xl font-semibold tracking-tight">{meta.title}</h1>
-            <div className="mt-2 text-sm text-zinc-400">{meta.date}</div>
+            <div className="mt-2 text-sm text-zinc-500 dark:text-zinc-400">{meta.date}</div>
 
             {meta.tags?.length ? (
                 <div className="mt-4 flex flex-wrap gap-2">
                     {meta.tags.map((t) => (
                         <span
                             key={t}
-                            className="rounded-full border border-white/10 bg-white/5 px-2 py-0.5 text-xs text-zinc-200"
+                            className="rounded-full border border-zinc-200/30 bg-zinc-50 px-2 py-0.5 text-xs text-zinc-700 dark:border-white/10 dark:bg-white/5 dark:text-zinc-200"
                         >
               #{t}
             </span>
@@ -61,7 +58,7 @@ export default async function PostPage({
                 </div>
             ) : null}
 
-            <article className="prose prose-invert mt-10 max-w-none prose-pre:bg-white/5 prose-pre:border prose-pre:border-white/10">
+            <article className="prose mt-10 max-w-none prose-pre:border prose-pre:border-zinc-200/40 prose-pre:bg-zinc-50 dark:prose-invert dark:prose-pre:border-white/10 dark:prose-pre:bg-white/5">
                 <MDXRemote source={content} options={mdxOptions} />
             </article>
         </main>
