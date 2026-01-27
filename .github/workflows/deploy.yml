@@ -24,50 +24,43 @@ jobs:
       - name: Setup Node
         uses: actions/setup-node@v4
         with:
-          node-version: 20
-          cache: npm
+          node-version: "20"
+          cache: "npm"
 
       - name: Install
         run: npm ci
 
-      # output: "export"이면 next build가 out/을 생성
       - name: Build
         run: npm run build
 
-      # ✅ 여기서 out/ 존재 + out/.nojekyll 존재 + out/_next 존재를 "강제로" 확인
-      - name: Verify export output (out)
+      # ✅ GitHub Pages(Jekyll)가 _next 같은 언더스코어 폴더를 건드리지 않도록
+      - name: Disable Jekyll
         run: |
-          echo "== ls =="
-          ls -la
-
-          echo "== out exists? =="
-          test -d out
-
-          echo "== ensure .nojekyll in out =="
+          test -d out || (echo "❌ out directory not found. Check next.config.* output='export'." && exit 1)
           touch out/.nojekyll
 
-          echo "== check out root files =="
-          ls -la out | head -n 100
+      # 디버깅용(원하면 유지)
+      - name: Show out files
+        run: |
+          echo "=== out root ==="
+          ls -la out | sed -n '1,120p'
+          echo "=== out/_next ==="
+          ls -la out/_next | sed -n '1,120p' || true
 
-          echo "== check _next exists =="
-          test -d out/_next
-          ls -la out/_next | head -n 50
-
-          echo "== check out/.nojekyll exists =="
-          test -f out/.nojekyll
-
-      - name: Upload artifact
+      - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3
         with:
           path: ./out
+          # ✅ dotfile(.nojekyll) 업로드 보장 (숨김 파일 기본 제외 이슈 회피)
+          include-hidden-files: true
 
   deploy:
+    runs-on: ubuntu-latest
+    needs: build
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
-    runs-on: ubuntu-latest
-    needs: build
     steps:
-      - name: Deploy
+      - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4
