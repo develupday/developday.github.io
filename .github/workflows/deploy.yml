@@ -18,17 +18,30 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - name: Checkout
+        uses: actions/checkout@v4
 
-      - uses: actions/setup-node@v4
+      - name: Setup Node
+        uses: actions/setup-node@v4
         with:
           node-version: 20
           cache: npm
 
-      - run: npm install
-      - run: npm run build
+      - name: Install
+        run: npm ci
 
-      - uses: actions/upload-pages-artifact@v3
+      - name: Build (Next export)
+        run: npm run build
+
+      # ✅ 핵심: GitHub Pages(Jekyll) 무효화
+      - name: Add .nojekyll to out
+        run: |
+          if [ -d "out" ]; then
+            touch out/.nojekyll
+          fi
+
+      - name: Upload artifact
+        uses: actions/upload-pages-artifact@v3
         with:
           path: ./out
 
@@ -39,5 +52,6 @@ jobs:
     runs-on: ubuntu-latest
     needs: build
     steps:
-      - id: deployment
+      - name: Deploy
+        id: deployment
         uses: actions/deploy-pages@v4
