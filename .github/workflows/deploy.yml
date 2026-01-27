@@ -30,13 +30,32 @@ jobs:
       - name: Install
         run: npm ci
 
-      - name: Build
+      - name: Build (Next export)
         run: npm run build
 
-      - name: Disable Jekyll
+      - name: Ensure out exists
         run: |
-          test -d out || (echo "❌ out directory not found. Check next.config.ts output='export'." && exit 1)
+          if [ ! -d "out" ]; then
+            echo "❌ out directory not found."
+            echo "Check next.config.ts => output: 'export'"
+            ls -la
+            exit 1
+          fi
+
+      - name: Disable Jekyll (keep _next/)
+        run: |
           touch out/.nojekyll
+
+      - name: Debug - list out and _next
+        run: |
+          echo "===== out (top) ====="
+          ls -la out | head -n 50
+          echo "===== out/.nojekyll ====="
+          ls -la out/.nojekyll || true
+          echo "===== out/_next (top) ====="
+          ls -la out/_next | head -n 50 || true
+          echo "===== out/_next/static (top) ====="
+          ls -la out/_next/static | head -n 50 || true
 
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3
