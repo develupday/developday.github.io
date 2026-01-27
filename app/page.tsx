@@ -1,34 +1,42 @@
 import Link from "next/link";
-import { getAllPosts } from "@/lib/posts";
+import { getAllPosts } from "../lib/posts";
 
 export default function Home() {
-  const posts = getAllPosts();
+    const posts = getAllPosts();
 
-  return (
-      <main style={{ maxWidth: 760, margin: "40px auto", padding: "0 16px" }}>
-        <h1 style={{ fontSize: 32, marginBottom: 16 }}>developday dev blog</h1>
-        <p style={{ marginBottom: 24 }}>React / Spring Boot / Python / Remix / Next.js</p>
+    return (
+        <main>
+            <h1 className="text-3xl font-semibold tracking-tight">developday dev blog</h1>
+            <p className="mt-3 text-sm text-zinc-300">
+                React · Spring Boot · Python · Remix · Next.js
+            </p>
 
-        <ul style={{ display: "grid", gap: 12, padding: 0, listStyle: "none" }}>
-          {posts.map((p) => (
-              <li key={p.slug} style={{ border: "1px solid #3333", borderRadius: 12, padding: 16 }}>
-                <Link href={`/posts/${p.slug}`} style={{ fontSize: 18, fontWeight: 700 }}>
-                  {p.title}
-                </Link>
-                <div style={{ opacity: 0.7, marginTop: 6 }}>{p.date}</div>
-                {p.summary && <p style={{ marginTop: 10 }}>{p.summary}</p>}
-                {p.tags?.length ? (
-                    <div style={{ marginTop: 10, display: "flex", gap: 8, flexWrap: "wrap" }}>
-                      {p.tags.map((t) => (
-                          <span key={t} style={{ fontSize: 12, opacity: 0.8 }}>
+            <ul className="mt-10 grid gap-4">
+                {posts.map((p) => (
+                    <li key={p.slug} className="rounded-2xl border border-white/10 bg-white/5 p-5">
+                        <Link href={`/posts/${p.slug}`} className="text-lg font-semibold hover:underline">
+                            {p.title}
+                        </Link>
+
+                        <div className="mt-2 text-xs text-zinc-400">{p.date}</div>
+
+                        {p.summary ? <p className="mt-3 text-sm text-zinc-200">{p.summary}</p> : null}
+
+                        {p.tags?.length ? (
+                            <div className="mt-4 flex flex-wrap gap-2">
+                                {p.tags.map((t) => (
+                                    <span
+                                        key={t}
+                                        className="rounded-full border border-white/10 bg-black/20 px-2 py-0.5 text-xs text-zinc-300"
+                                    >
                     #{t}
                   </span>
-                      ))}
-                    </div>
-                ) : null}
-              </li>
-          ))}
-        </ul>
-      </main>
-  );
+                                ))}
+                            </div>
+                        ) : null}
+                    </li>
+                ))}
+            </ul>
+        </main>
+    );
 }
