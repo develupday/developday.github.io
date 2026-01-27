@@ -30,17 +30,31 @@ jobs:
       - name: Install
         run: npm ci
 
-      # output: "export"이면 next build만으로 out 생성됨
+      # output: "export"이면 next build가 out/을 생성
       - name: Build
         run: npm run build
 
-      # ✅ out 루트에 .nojekyll 보장 (public/.nojekyll이 복사되지만, 혹시 몰라 한 번 더)
-      - name: Ensure .nojekyll exists in out
+      # ✅ 여기서 out/ 존재 + out/.nojekyll 존재 + out/_next 존재를 "강제로" 확인
+      - name: Verify export output (out)
         run: |
+          echo "== ls =="
+          ls -la
+
+          echo "== out exists? =="
           test -d out
+
+          echo "== ensure .nojekyll in out =="
           touch out/.nojekyll
-          ls -la out | head -n 50
-          ls -la out/_next | head -n 50 || true
+
+          echo "== check out root files =="
+          ls -la out | head -n 100
+
+          echo "== check _next exists =="
+          test -d out/_next
+          ls -la out/_next | head -n 50
+
+          echo "== check out/.nojekyll exists =="
+          test -f out/.nojekyll
 
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3
