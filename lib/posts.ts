@@ -50,3 +50,29 @@ export function getPostBySlug(slug: string): { meta: PostMeta; content: string }
         content,
     };
 }
+
+export function getAllTags(): { tag: string; count: number }[] {
+    const posts = getAllPosts();
+    const map = new Map<string, number>();
+
+    for (const p of posts) {
+        for (const t of p.tags ?? []) {
+            const tag = String(t).trim();
+            if (!tag) continue;
+            map.set(tag, (map.get(tag) ?? 0) + 1);
+        }
+    }
+
+    return Array.from(map.entries())
+        .map(([tag, count]) => ({ tag, count }))
+        .sort((a, b) => (a.count === b.count ? a.tag.localeCompare(b.tag) : b.count - a.count));
+}
+
+export function getPostsByTag(tag: string): PostMeta[] {
+    const posts = getAllPosts();
+    const normalized = tag.trim().toLowerCase();
+
+    return posts.filter((p) =>
+        (p.tags ?? []).some((t) => String(t).trim().toLowerCase() === normalized),
+    );
+}
