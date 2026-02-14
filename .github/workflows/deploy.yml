@@ -21,15 +21,15 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
+      # ✅ 이 단계가 공식 템플릿 핵심(누락되면 경로/서빙이 꼬이는 케이스가 있음)
+      - name: Setup Pages
+        uses: actions/configure-pages@v5
+
       - name: Setup Node
         uses: actions/setup-node@v4
         with:
           node-version: 20
           cache: "npm"
-
-      # ✅ Pages 환경 준비(권장)
-      - name: Setup Pages
-        uses: actions/configure-pages@v5
 
       - name: Install
         run: npm ci
@@ -37,19 +37,19 @@ jobs:
       - name: Build
         run: npm run build
 
-      # ✅ GitHub Pages가 _next 같은 언더스코어 폴더 무시 안 하게
+      # ✅ _next 같은 언더스코어 폴더가 Jekyll에 의해 무시되지 않도록 (out 루트에 필요)
       - name: Disable Jekyll
         run: touch out/.nojekyll
 
-      # ✅ (디버그) out에 _next 있는지 확인
-      - name: Debug - list out and _next
+      # ✅ (디버그) out에 _next가 실제로 생성됐는지 확인
+      - name: Debug - list out
         run: |
           echo "===== out (top) ====="
-          ls -la out | sed -n '1,160p'
+          ls -la out | sed -n '1,200p'
           echo "===== out/_next (top) ====="
-          ls -la out/_next | sed -n '1,160p' || true
+          ls -la out/_next | sed -n '1,200p' || true
           echo "===== out/_next/static (top) ====="
-          ls -la out/_next/static | sed -n '1,160p' || true
+          ls -la out/_next/static | sed -n '1,200p' || true
 
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3
