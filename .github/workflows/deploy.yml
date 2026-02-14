@@ -1,4 +1,4 @@
-name: Deploy Next.js (static export) to GitHub Pages
+name: Deploy Next.js to GitHub Pages
 
 on:
   push:
@@ -17,7 +17,6 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
-
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -31,14 +30,25 @@ jobs:
       - name: Install
         run: npm ci
 
-      - name: Build (Next export)
+      - name: Build
         run: npm run build
 
-      # GitHub Pages가 _next 같은 underscore 폴더를 무시하지 않도록
+      # ✅ GitHub Pages가 _next 같은 언더스코어 폴더 무시 안 하게
+      # ✅ "배포 루트(out)"에 .nojekyll이 있어야 함
       - name: Disable Jekyll
         run: touch out/.nojekyll
 
-      # ✅ 핵심: out 폴더를 그대로 Pages 아티팩트로 올려야 함
+      # ✅ (디버그) out에 _next, css/js, favicon 있는지 확인
+      - name: Debug - list out
+        run: |
+          echo "===== out (top) ====="
+          ls -la out | sed -n '1,120p'
+          echo "===== out/_next ====="
+          ls -la out/_next | sed -n '1,120p' || true
+          echo "===== out/_next/static ====="
+          ls -la out/_next/static | sed -n '1,120p' || true
+
+      # ✅ 핵심: Pages 아티팩트는 out만 업로드
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3
         with:
@@ -50,7 +60,6 @@ jobs:
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
-
     steps:
       - name: Deploy to GitHub Pages
         id: deployment
