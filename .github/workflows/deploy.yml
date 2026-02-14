@@ -1,4 +1,4 @@
-name: Deploy Next.js to GitHub Pages
+name: Deploy Next.js (static export) to GitHub Pages
 
 on:
   push:
@@ -17,6 +17,7 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
+
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -30,35 +31,14 @@ jobs:
       - name: Install
         run: npm ci
 
-      - name: Build (static export)
+      - name: Build (Next export)
         run: npm run build
 
-      # ✅ out이 실제로 생성됐는지 보장
-      - name: Ensure out exists
-        run: |
-          if [ ! -d "out" ]; then
-            echo "out directory not found. Check next.config.mjs output:'export' and build script."
-            exit 1
-          fi
-
-      # ✅ GitHub Pages가 _next 같은 underscore 디렉토리 서빙하도록 Jekyll 비활성화
-      - name: Disable Jekyll (keep _next/)
+      # GitHub Pages가 _next 같은 underscore 폴더를 무시하지 않도록
+      - name: Disable Jekyll
         run: touch out/.nojekyll
 
-      # ✅ 디버그: out 루트와 _next 확인
-      - name: Debug - list out and _next
-        run: |
-          echo "===== out (top) ====="
-          ls -la out | head -n 200
-          echo "===== out/.nojekyll ====="
-          ls -la out/.nojekyll || true
-          echo "===== out/_next (top) ====="
-          ls -la out/_next | head -n 200
-          echo "===== out/_next/static (top) ====="
-          ls -la out/_next/static | head -n 200
-          echo "===== out/_next/static/chunks (top) ====="
-          ls -la out/_next/static/chunks | head -n 50
-
+      # ✅ 핵심: out 폴더를 그대로 Pages 아티팩트로 올려야 함
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3
         with:
@@ -70,6 +50,7 @@ jobs:
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
+
     steps:
       - name: Deploy to GitHub Pages
         id: deployment
