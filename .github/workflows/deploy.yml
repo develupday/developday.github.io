@@ -25,21 +25,39 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 20
-          cache: npm
+          cache: "npm"
 
       - name: Install
         run: npm ci
 
-      - name: Build (export)
+      - name: Build (static export)
         run: npm run build
 
-      # ✅ 핵심: out 루트에 .nojekyll 보장 (upload 전에!)
-      - name: Disable Jekyll (keep _next)
+      # ✅ out이 실제로 생성됐는지 보장
+      - name: Ensure out exists
         run: |
           if [ ! -d "out" ]; then
-            echo "out directory not found"; exit 1
+            echo "out directory not found. Check next.config.mjs output:'export' and build script."
+            exit 1
           fi
-          touch out/.nojekyll
+
+      # ✅ GitHub Pages가 _next 같은 underscore 디렉토리 서빙하도록 Jekyll 비활성화
+      - name: Disable Jekyll (keep _next/)
+        run: touch out/.nojekyll
+
+      # ✅ 디버그: out 루트와 _next 확인
+      - name: Debug - list out and _next
+        run: |
+          echo "===== out (top) ====="
+          ls -la out | head -n 200
+          echo "===== out/.nojekyll ====="
+          ls -la out/.nojekyll || true
+          echo "===== out/_next (top) ====="
+          ls -la out/_next | head -n 200
+          echo "===== out/_next/static (top) ====="
+          ls -la out/_next/static | head -n 200
+          echo "===== out/_next/static/chunks (top) ====="
+          ls -la out/_next/static/chunks | head -n 50
 
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3
@@ -47,10 +65,12 @@ jobs:
           path: ./out
 
   deploy:
-    needs: build
     runs-on: ubuntu-latest
+    needs: build
     environment:
       name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - name: Deploy to GitHub Pages
+        id: deployment
         uses: actions/deploy-pages@v4
