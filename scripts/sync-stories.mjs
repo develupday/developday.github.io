@@ -61,13 +61,6 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
             const retryable = error.name === "TimeoutError" || error.message === "fetch failed"
                 || /^Stories HTTP 50[0234]$/.test(error.message);
             if (!retryable) throw error;
-            const bootstrap = process.env.GITHUB_EVENT_NAME === "push" &&
-                Date.now() < Date.parse("2026-12-25T12:37:45Z");
-            if (bootstrap && wait === 3000) {
-                const { initialRelease } = await import("./release-index.mjs");
-                await initialRelease();
-                break;
-            }
             if (wait === 30000) throw error;
             console.warn("Stories 일시 연결 실패", error.message);
         }
