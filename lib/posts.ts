@@ -1,78 +1,38 @@
 import fs from "node:fs";
 import path from "node:path";
 import matter from "gray-matter";
+import { uniqueTags, type Post } from "./catalog";
 
-const POSTS_DIR = path.join(process.cwd(), "content", "posts");
+const directory = path.join(process.cwd(), "content", "posts");
+const index = path.join(process.cwd(), "content", "stories.json");
 
-export type PostMeta = {
-    title: string;
-    date: string;
-    tags: string[];
-    summary: string;
-    slug: string;
-};
-
-export function getAllPosts(): PostMeta[] {
-    const files = fs.existsSync(POSTS_DIR)
-        ? fs.readdirSync(POSTS_DIR).filter((f) => f.endsWith(".mdx"))
-        : [];
-
-    const posts = files.map((file) => {
-        const raw = fs.readFileSync(path.join(POSTS_DIR, file), "utf8");
-        const { data } = matter(raw);
-
-        const slug = file.replace(/\.mdx$/, "");
-        return {
-            title: String(data.title ?? slug),
-            date: String(data.date ?? ""),
-            tags: (data.tags ?? []) as string[],
-            summary: String(data.summary ?? ""),
+// 변경: MDX는 저장소 안의 파일만 읽는다. 이전 주소는 같은 원문을 렌더링한다.
+const notes = new Map(fs.readdirSync(directory)
+    .filter(file => file.endsWith(".mdx"))
+    .map(file => {
+        const slug = file.slice(0, -4);
+        const { data, content } = matter(fs.readFileSync(path.join(directory, file), "utf8"));
+        const meta: Post = {
+            source: "github",
             slug,
+            title: String(data.title ?? slug),
+            summary: String(data.summary ?? ""),
+            date: new Date(data.date).toISOString(),
+            tags: uniqueTags(data.tags),
         };
-    });
+        return [slug, { meta, content, aliases: uniqueTags(data.aliases) }] as const;
+    }));
 
-    return posts.sort((a, b) => (a.date < b.date ? 1 : -1));
+export function getSlugs() {
+    return [...notes].flatMap(([slug, note]) => [slug, ...note.aliases]);
 }
 
-export function getPostBySlug(slug: string): { meta: PostMeta; content: string } {
-    const filePath = path.join(POSTS_DIR, `${slug}.mdx`);
-    const raw = fs.readFileSync(filePath, "utf8");
-    const { data, content } = matter(raw);
-
-    return {
-        meta: {
-            title: String(data.title ?? slug),
-            date: String(data.date ?? ""),
-            tags: (data.tags ?? []) as string[],
-            summary: String(data.summary ?? ""),
-            slug,
-        },
-        content,
-    };
+export function getPostBySlug(slug: string) {
+    return notes.get(slug) ?? [...notes.values()].find(note => note.aliases.includes(slug));
 }
 
-export function getAllTags(): { tag: string; count: number }[] {
-    const posts = getAllPosts();
-    const map = new Map<string, number>();
-
-    for (const p of posts) {
-        for (const t of p.tags ?? []) {
-            const tag = String(t).trim();
-            if (!tag) continue;
-            map.set(tag, (map.get(tag) ?? 0) + 1);
-        }
-    }
-
-    return Array.from(map.entries())
-        .map(([tag, count]) => ({ tag, count }))
-        .sort((a, b) => (a.count === b.count ? a.tag.localeCompare(b.tag) : b.count - a.count));
-}
-
-export function getPostsByTag(tag: string): PostMeta[] {
-    const posts = getAllPosts();
-    const normalized = tag.trim().toLowerCase();
-
-    return posts.filter((p) =>
-        (p.tags ?? []).some((t) => String(t).trim().toLowerCase() === normalized),
-    );
+export function getAllPosts(): Post[] {
+    const stories: Post[] = fs.existsSync(index) ? JSON.parse(fs.readFileSync(index, "utf8")) : [];
+    const posts = [...notes.values()].map(note => note.meta);
+    return [...posts, ...stories].sort((a, b) => b.date.localeCompare(a.date));
 }

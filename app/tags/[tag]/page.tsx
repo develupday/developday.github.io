@@ -1,63 +1,34 @@
 import Link from "next/link";
-import { getAllTags, getPostsByTag } from "../../../lib/posts";
+import { notFound } from "next/navigation";
+import { filterPosts, getTags, tagSlug } from "@/lib/catalog";
+import { getAllPosts } from "@/lib/posts";
+import { Articles } from "@/app/components/Articles";
 
+type Props = { params: Promise<{ tag: string }> };
 export const dynamicParams = false;
+const posts = getAllPosts();
+const tags = getTags(posts);
 
 export function generateStaticParams() {
-    return getAllTags().map(({ tag }) => ({ tag }));
+    return tags.map(({ tag }) => ({ tag: tagSlug(tag) }));
 }
 
-export default async function TagDetailPage({
-                                                params,
-                                            }: {
-    params: { tag: string } | Promise<{ tag: string }>;
-}) {
-    const resolvedParams = await Promise.resolve(params);
-    const tag = decodeURIComponent(resolvedParams.tag);
+async function resolveTag(params: Props["params"]) {
+    const slug = decodeURIComponent((await params).tag);
+    return tags.find(({ tag }) => tagSlug(tag) === slug)?.tag ?? notFound();
+}
 
-    const posts = getPostsByTag(tag);
+export async function generateMetadata({ params }: Props) {
+    return { title: `#${await resolveTag(params)}` };
+}
 
+export default async function TagDetailPage({ params }: Props) {
+    const tag = await resolveTag(params);
     return (
-        <main>
-            <Link
-                href="/tags"
-                className="text-sm text-zinc-600 hover:text-zinc-950 dark:text-zinc-300 dark:hover:text-white"
-            >
-                ← Tags
-            </Link>
-
-            <h1 className="mt-6 text-3xl font-semibold tracking-tight">#{tag}</h1>
-            <p className="mt-3 text-sm text-zinc-600 dark:text-zinc-300">
-                {posts.length} posts
-            </p>
-
-            <ul className="mt-10 grid gap-4">
-                {posts.map((p) => (
-                    <li key={p.slug} className="rounded-2xl border border-zinc-200/40 bg-zinc-50 p-5 dark:border-white/10 dark:bg-white/5">
-                        <Link href={`/posts/${p.slug}`} className="text-lg font-semibold hover:underline">
-                            {p.title}
-                        </Link>
-
-                        <div className="mt-2 text-xs text-zinc-500 dark:text-zinc-400">{p.date}</div>
-
-                        {p.summary ? <p className="mt-3 text-sm text-zinc-700 dark:text-zinc-200">{p.summary}</p> : null}
-
-                        {p.tags?.length ? (
-                            <div className="mt-4 flex flex-wrap gap-2">
-                                {p.tags.map((t) => (
-                                    <Link
-                                        key={`${p.slug}-${t}`}
-                                        href={`/tags/${encodeURIComponent(t)}`}
-                                        className="rounded-full border border-zinc-200/40 bg-white px-2 py-0.5 text-xs text-zinc-700 hover:bg-zinc-100 dark:border-white/10 dark:bg-black/20 dark:text-zinc-200 dark:hover:bg-white/10"
-                                    >
-                                        #{t}
-                                    </Link>
-                                ))}
-                            </div>
-                        ) : null}
-                    </li>
-                ))}
-            </ul>
-        </main>
+        <section className="archive">
+            <Link href="/tags/">← 모든 태그</Link>
+            <h1>#{tag}</h1>
+            <Articles posts={filterPosts(posts, "", tag)} />
+        </section>
     );
 }

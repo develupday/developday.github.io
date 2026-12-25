@@ -1,12 +1,13 @@
+// 변경: 프로젝트 Pages는 하위 경로, 로컬과 독립 도메인은 루트에서 서비스한다.
+const basePath = process.env.PAGES_BASE_PATH ?? "";
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+    basePath,
     output: "export",
     images: { unoptimized: true },
     trailingSlash: true,
-
-    // user/organization pages (developday.github.io)에서는 basePath/assetPrefix 쓰지 않음
-    // basePath: "/developday.github.io",
-    // assetPrefix: "/developday.github.io/",
+    devIndicators: false,
 };
 
 export default nextConfig;

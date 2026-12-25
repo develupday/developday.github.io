@@ -1,68 +1,56 @@
-name: Deploy Next.js to GitHub Pages
-
+name: Developday Pages
 on:
   push:
-    branches: ["main"]
+    branches: [main]
+  schedule:
+    - cron: "17 */6 * * *"
   workflow_dispatch:
 
 permissions:
   contents: read
-  pages: write
-  id-token: write
 
 concurrency:
-  group: "pages"
-  cancel-in-progress: true
+  group: pages
+  cancel-in-progress: false
 
 jobs:
   build:
+    permissions:
+      contents: read
+      pages: read
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
+    timeout-minutes: 12
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      # ✅ 이 단계가 공식 템플릿 핵심(누락되면 경로/서빙이 꼬이는 케이스가 있음)
-      - name: Setup Pages
-        uses: actions/configure-pages@v5
-
-      - name: Setup Node
-        uses: actions/setup-node@v4
+      - uses: actions/checkout@v4
         with:
-          node-version: 20
-          cache: "npm"
-
-      - name: Install
-        run: npm ci
-
-      - name: Build
-        run: npm run build
-
-      # ✅ _next 같은 언더스코어 폴더가 Jekyll에 의해 무시되지 않도록 (out 루트에 필요)
-      - name: Disable Jekyll
-        run: touch out/.nojekyll
-
-      # ✅ (디버그) out에 _next가 실제로 생성됐는지 확인
-      - name: Debug - list out
-        run: |
-          echo "===== out (top) ====="
-          ls -la out | sed -n '1,200p'
-          echo "===== out/_next (top) ====="
-          ls -la out/_next | sed -n '1,200p' || true
-          echo "===== out/_next/static (top) ====="
-          ls -la out/_next/static | sed -n '1,200p' || true
-
-      - name: Upload artifact
-        uses: actions/upload-pages-artifact@v3
+          persist-credentials: false
+      - uses: actions/setup-node@v4
         with:
-          path: ./out
-
+          node-version: 24
+          cache: npm
+      - uses: actions/configure-pages@v5
+        id: pages
+      - run: npm ci
+      - run: npm run check
+      # 변경: 공개 목록 수집에 실패하면 기존 Pages 배포를 보존한다.
+      - run: npm run sync
+      - run: npm run build && node scripts/verify-export.mjs
+        env:
+          PAGES_BASE_PATH: ${{ steps.pages.outputs.base_path }}
+          PAGES_URL: ${{ steps.pages.outputs.base_url }}
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: out
   deploy:
-    runs-on: ubuntu-latest
     needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
-      - name: Deploy to GitHub Pages
-        id: deployment
+      - id: deployment
         uses: actions/deploy-pages@v4

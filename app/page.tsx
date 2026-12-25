@@ -1,17 +1,24 @@
-import { getAllPosts } from "../lib/posts";
+import { getAllPosts } from "@/lib/posts";
+import { postUrl, storiesUrl } from "@/lib/catalog";
 import PostList from "./components/PostList";
+import CodeArt from "./components/CodeArt";
 
 export default function Home() {
     const posts = getAllPosts();
-
+    const latest = posts.find(post => post.source === "stories");
     return (
-        <main>
-            <h1 className="text-3xl font-semibold tracking-tight">developday dev blog</h1>
-            <p className="mt-3 text-sm text-zinc-600 dark:text-zinc-300">
-                React · Spring Boot · Python · Remix · Next.js
-            </p>
-
+        <>
+            <section className="hero">
+                <div>
+                    <div className="kicker">{latest ? "LATEST STORY" : "DEVELOPDAY"}</div>
+                    <h1>{latest?.title ?? "개발 노트"}</h1>
+                    <a href={latest ? postUrl(latest) : storiesUrl}>
+                        {latest ? "Stories에서 읽기" : "Stories 전체 글 보기"} <span>↗</span>
+                    </a>
+                </div>
+                <CodeArt />
+            </section>
             <PostList posts={posts} />
-        </main>
+        </>
     );
 }
