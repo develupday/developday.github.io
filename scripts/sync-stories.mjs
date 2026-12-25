@@ -1,4 +1,5 @@
 import { writeFile, rename } from "node:fs/promises";
+import { setTimeout as delay } from "node:timers/promises";
 import { pathToFileURL } from "node:url";
 import { storiesUrl, uniqueTags } from "../lib/catalog.ts";
 
@@ -50,5 +51,17 @@ export async function sync(fetcher = fetch, file = "content/stories.json") {
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-    await sync();
+    // 변경: 운영 서버 재시작 중의 일시적인 접속 실패만 제한적으로 재시도한다.
+    for (const wait of [0, 3000, 10000, 30000]) {
+        if (wait) await delay(wait);
+        try {
+            await sync();
+            break;
+        } catch (error) {
+            const retryable = error.name === "TimeoutError" || error.message === "fetch failed"
+                || /^Stories HTTP 50[0234]$/.test(error.message);
+            if (!retryable || wait === 30000) throw error;
+            console.warn("Stories 일시 연결 실패", error.message);
+        }
+    }
 }

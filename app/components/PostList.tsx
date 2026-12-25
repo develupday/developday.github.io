@@ -43,7 +43,7 @@ export default function PostList({ posts, related }: { posts: Post[]; related: R
                         strokeWidth="2" aria-hidden="true">
                         <circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/>
                     </svg>
-                    <input type="search" value={query} placeholder="예) 주문 날짜가 왜 달라질까?" aria-label="글 검색"
+                    <input type="search" value={query} placeholder="예) 날짜가 왜 달라?" aria-label="글 검색"
                         onChange={event => { setQuery(event.target.value); setLimit(8); }} />
                 </label>
             </div>
