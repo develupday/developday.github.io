@@ -1,7 +1,7 @@
 name: Developday Pages
 on:
   push:
-    branches: [main]
+    branches: [main, refactor/developday-stories]
   schedule:
     - cron: "17 */6 * * *"
   workflow_dispatch:
@@ -10,7 +10,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: pages
+  group: pages-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
@@ -18,7 +18,6 @@ jobs:
     permissions:
       contents: read
       pages: read
-    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 12
     steps:
@@ -31,18 +30,47 @@ jobs:
           cache: npm
       - uses: actions/configure-pages@v5
         id: pages
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: scripts/requirements.txt
+      - uses: actions/cache@v4
+        with:
+          path: .models
+          key: minilm-2c4055b12046f11709e9df2c122e59ffbdc2f900
       - run: npm ci
+      - run: python -m pip install -r scripts/requirements.txt
       - run: npm run check
       # 변경: 공개 목록 수집에 실패하면 기존 Pages 배포를 보존한다.
-      - run: npm run sync
+      - run: npm run sync && npm run recommend
       - run: npm run build && node scripts/verify-export.mjs
         env:
           PAGES_BASE_PATH: ${{ steps.pages.outputs.base_path }}
           PAGES_URL: ${{ steps.pages.outputs.base_url }}
+      - run: npx playwright install --with-deps chromium webkit
+      - name: Test Pages on desktop and mobile
+        env:
+          BASE_PATH: ${{ steps.pages.outputs.base_path }}
+        run: |
+          mkdir -p "staging$BASE_PATH"
+          cp -R out/. "staging$BASE_PATH/"
+          python -m http.server 4173 --bind 127.0.0.1 --directory staging &
+          trap 'kill $!' EXIT
+          curl --retry 5 --retry-connrefused -fsS "http://127.0.0.1:4173$BASE_PATH/" -o /dev/null
+          QA_URL="http://127.0.0.1:4173$BASE_PATH/" npm run e2e
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pages-screens
+          path: test-results/**/*.png
+          retention-days: 7
       - uses: actions/upload-pages-artifact@v3
+        if: github.ref == 'refs/heads/main'
         with:
           path: out
   deploy:
+    if: github.ref == 'refs/heads/main'
     needs: build
     runs-on: ubuntu-latest
     permissions:

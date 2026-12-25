@@ -1,17 +1,17 @@
 "use client";
 
 import { useState } from "react";
-import { filterPosts, getTags, type Post } from "@/lib/catalog";
+import { searchPosts, getTags, type Post } from "@/lib/catalog";
 import { Articles } from "./Articles";
 
 const sources = [["", "전체"], ["stories", "Stories"], ["github", "GitHub"]] as const;
 
-export default function PostList({ posts }: { posts: Post[] }) {
+export default function PostList({ posts, related }: { posts: Post[]; related: Record<string, Post[]> }) {
     const [query, setQuery] = useState("");
     const [tag, setTag] = useState("");
     const [source, setSource] = useState<Post["source"] | "">("");
     const [limit, setLimit] = useState(8);
-    const matches = filterPosts(posts, query, tag, source);
+    const matches = searchPosts(posts, query, tag, source);
 
     function reset() {
         setQuery("");
@@ -43,7 +43,7 @@ export default function PostList({ posts }: { posts: Post[] }) {
                         strokeWidth="2" aria-hidden="true">
                         <circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/>
                     </svg>
-                    <input type="search" value={query} placeholder="제목, 요약, 태그 검색" aria-label="글 검색"
+                    <input type="search" value={query} placeholder="예) 주문 날짜가 왜 달라질까?" aria-label="글 검색"
                         onChange={event => { setQuery(event.target.value); setLimit(8); }} />
                 </label>
             </div>
@@ -51,7 +51,7 @@ export default function PostList({ posts }: { posts: Post[] }) {
                 <span role="status">글 {matches.length}편</span>
                 {(tag || query || source) && <button type="button" onClick={reset}>조건 초기화 ↺</button>}
             </div>
-            <Articles posts={matches.slice(0, limit)} />
+            <Articles posts={matches.slice(0, limit)} related={related} />
             {!matches.length && <p className="empty">일치하는 글이 없어요. 다른 검색어나 태그를 선택해 보세요.</p>}
             {matches.length > limit && (
                 <button className="more" type="button" onClick={() => setLimit(limit + 8)}>더 보기 ↓</button>

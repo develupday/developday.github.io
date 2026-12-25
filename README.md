@@ -35,3 +35,19 @@ node scripts/verify-export.mjs
 루트 도메인에서는 PAGES_BASE_PATH를 비워 둔다. PAGES_URL은 하위 경로까지 포함하며 끝에 슬래시를 붙이지 않는다. 정적 결과물은 out에 생성된다.
 
 GitHub Actions는 main 변경 시, 수동 실행 시(main), 6시간 간격으로 동기화와 빌드를 실행한다. Pages 설정에서 실제 배포 경로를 받는다. 검사나 동기화에 실패하면 배포 단계가 실행되지 않는다. 글을 비공개로 전환한 경우 이전에 공개된 제목과 요약이 다음 성공한 배포까지 남을 수 있다. 즉시 갱신하려면 main에서 Developday Pages 워크플로를 수동 실행하고 성공 여부를 확인한다.
+
+## 추천, 탐색과 실습
+
+Python 3.12 환경에서 다음 명령으로 추천 데이터를 생성한다. 모델 파일은 첫 실행에 내려받고 고정된 체크섬을 검증한다. 배포 시 Actions 캐시를 사용한다.
+
+```sh
+python3 -m pip install -r scripts/requirements.txt
+npm run sync
+npm run recommend
+npm run build
+```
+
+- 다국어 paraphrase-multilingual-MiniLM-L12-v2의 Xenova ONNX 양자화 모델로 제목, 요약과 태그를 임베딩한다. 각 글에서 자기 자신을 제외하고 코사인 유사도가 0.30 이상인 상위 세 편을 추천한다. 모델과 벡터는 브라우저로 전송하지 않는다.
+- 질문형 검색은 브라우저에서 정확한 단어 일치를 먼저 검사하고, 실패하면 한국어 조사와 기술 용어 사전을 사용해 관련도 순으로 정렬한다. 외부 질문 전송은 없다.
+- 공개 저장소, 기술별 학습 순서, 코드 실습은 lib/discovery.ts의 태그와 자동 매칭된다. 실습실은 examples의 같은 파일을 실행하고 읽기 전용 소스로 표시한다.
+- 작업 브랜치와 main 모두 정적 내보내기 후 Chromium 1440·320px 및 WebKit 390px 테스트를 진행한다. QA_URL은 마지막 슬래시를 포함한 테스트 사이트의 주소다. 스크린샷은 pages-screens 아티팩트로 7일 보관한다. main에서만 배포한다.

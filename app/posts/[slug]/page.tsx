@@ -2,8 +2,9 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { MDXRemote } from "next-mdx-remote/rsc";
 import rehypePrettyCode from "rehype-pretty-code";
-import { getPostBySlug, getSlugs } from "@/lib/posts";
+import { getPostBySlug, getSlugs, getRelated } from "@/lib/posts";
 import { postUrl, storiesUrl } from "@/lib/catalog";
+import { Connections } from "@/app/components/Connections";
 import { Byline, Tags } from "@/app/components/Articles";
 
 type Props = { params: Promise<{ slug: string }> };
@@ -33,6 +34,7 @@ export default async function PostPage({ params }: Props) {
             <h1>{meta.title}</h1>
             <Byline post={meta} />
             <Tags post={meta} />
+            <Connections post={meta} related={getRelated()[postUrl(meta)]} />
             <div className="prose">
                 <MDXRemote source={content} options={{
                     mdxOptions: {

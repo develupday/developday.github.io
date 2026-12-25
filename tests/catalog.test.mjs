@@ -58,3 +58,13 @@ test("API 장애, 잘못된 응답에서는 기존 색인 유지, 다음 성공 
     await sync(async () => Response.json(page(item)), path);
     assert.deepEqual(JSON.parse(await readFile(path, "utf8")), [story]);
 });
+
+test("한국어 질문 순위와 필터 경계", async () => {
+    const { searchPosts } = await import("../lib/catalog.ts");
+    const clock = { ...story, title: "주문일이 달라졌다", tags: ["시간대"] };
+    const focus = { ...story, title: "삭제 후 키보드 포커스", tags: ["포커스 관리"] };
+    assert.equal(searchPosts([story, focus, clock], "왜 주문 날짜가 달라질까?")[0], clock);
+    assert.equal(searchPosts([story, focus, clock], "삭제하면 초점이 사라져")[0], focus);
+    assert.deepEqual(searchPosts([story, focus], "키보드 포커스", "", "github"), []);
+    assert.deepEqual(searchPosts([story, focus], "없는검색어"), []);
+});

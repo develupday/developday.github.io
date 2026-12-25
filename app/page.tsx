@@ -1,4 +1,4 @@
-import { getAllPosts } from "@/lib/posts";
+import { getAllPosts, getRelated } from "@/lib/posts";
 import { postUrl, storiesUrl } from "@/lib/catalog";
 import PostList from "./components/PostList";
 import CodeArt from "./components/CodeArt";
@@ -18,7 +18,7 @@ export default function Home() {
                 </div>
                 <CodeArt />
             </section>
-            <PostList posts={posts} />
+            <PostList posts={posts} related={getRelated()} />
         </>
     );
 }

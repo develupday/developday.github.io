@@ -1,3 +1,4 @@
+import { Connections } from "./Connections";
 import Link from "next/link";
 import { postUrl, tagUrl, type Post } from "@/lib/catalog";
 
@@ -22,7 +23,7 @@ export function Tags({ post }: { post: Post }) {
     );
 }
 
-export function Articles({ posts }: { posts: Post[] }) {
+export function Articles({ posts, related }: { posts: Post[]; related?: Record<string, Post[]> }) {
     return (
         <ul className="articles">
             {posts.map(post => (
@@ -36,6 +37,7 @@ export function Articles({ posts }: { posts: Post[] }) {
                         </h2>
                         {post.summary && <p>{post.summary}</p>}
                         <Tags post={post} />
+                        <Connections post={post} related={related?.[postUrl(post)]} />
                     </article>
                 </li>
             ))}

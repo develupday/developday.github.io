@@ -28,6 +28,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
                                 </svg>
                                 Developday
                             </Link>
+                            <Link href="/roadmap/">로드맵</Link>
+                            <Link href="/labs/">실습실</Link>
+                            <Link href="/projects/">프로젝트</Link>
                             <Link href="/tags/">태그</Link>
                             <a href={storiesUrl}>Stories ↗</a>
                             <ThemeToggle />
